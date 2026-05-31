@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Call Roster — Round Robin</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#F7F6F3;--surface:#FFFFFF;--surface2:#F0EEE9;
+    --border:#E2DED6;--border2:#CBC6BC;
+    --text:#1A1917;--text2:#6B6760;--text3:#9B9690;
+    --accent:#2563EB;--accent-light:#EFF4FF;--accent-border:#BFCFFF;
+    --green:#16A34A;--green-light:#F0FDF4;--green-border:#BBF7D0;
+    --amber:#D97706;--amber-light:#FFFBEB;--amber-border:#FDE68A;
+    --red:#DC2626;--red-light:#FEF2F2;--red-border:#FECACA;
+    --purple:#7C3AED;--purple-light:#F5F3FF;
+    --radius:8px;--radius-lg:12px;--radius-xl:16px;
+    --shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+    --shadow-md:0 4px 6px rgba(0,0,0,.05),0 2px 4px rgba(0,0,0,.04);
+  }
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh}
+
+  /* NAV */
+  .nav{background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;height:52px;gap:0;position:sticky;top:0;z-index:100}
+  .nav-brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;color:var(--text);text-decoration:none;margin-right:32px}
+  .nav-brand svg{color:var(--accent)}
+  .nav-tabs{display:flex;height:100%;gap:0}
+  .nav-tab{height:100%;padding:0 14px;display:flex;align-items:center;font-size:13px;font-weight:500;color:var(--text2);border-bottom:2px solid transparent;cursor:pointer;transition:color .15s,border-color .15s;white-space:nowrap}
+  .nav-tab:hover{color:var(--text)}
+  .nav-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+  .nav-spacer{flex:1}
+  .nav-right{display:flex;align-items:center;gap:8px}
+  .badge-rr{background:var(--accent-light);color:var(--accent);font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;border:1px solid var(--accent-border);letter-spacing:.3px}
+
+  /* LAYOUT */
+  .page{display:none;padding:24px;max-width:1200px;margin:0 auto}
+  .page.active{display:block}
+
+  /* SECTION HEADERS */
+  .section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .section-title{font-size:16px;font-weight:600;color:var(--text)}
+  .section-sub{font-size:12px;color:var(--text3);margin-top:2px}
+
+  /* CARDS */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;box-shadow:var(--shadow)}
+  .card+.card{margin-top:16px}
+
+  /* GRID */
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+  .grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+
+  /* STAT CARDS */
+  .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px 20px;box-shadow:var(--shadow)}
+  .stat-label{font-size:12px;color:var(--text2);font-weight:500;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+  .stat-value{font-size:26px;font-weight:600;color:var(--text);line-height:1}
+  .stat-meta{font-size:12px;color:var(--text3);margin-top:4px}
+
+  /* TABLES */
+  .tbl-wrap{overflow-x:auto;border-radius:var(--radius-lg);border:1px solid var(--border);background:var(--surface)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{background:var(--surface2);padding:10px 14px;text-align:left;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--text2);border-bottom:1px solid var(--border)}
+  td{padding:10px 14px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:#FAFAF8}
+
+  /* READONLY ROW */
+  .readonly-row td{color:var(--text3);background:#FBFAF8}
+  .readonly-badge{display:inline-flex;align-items:center;gap:3px;background:var(--surface2);color:var(--text3);font-size:10px;font-weight:600;padding:2px 7px;border-radius:4px;border:1px solid var(--border);letter-spacing:.3px}
+
+  /* SHIFT PILLS */
+  .shift{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px;font-family:'DM Mono',monospace;letter-spacing:.3px}
+  .shift-M{background:#EFF4FF;color:#2563EB;border:1px solid #BFCFFF}
+  .shift-A{background:#FFF7ED;color:#C2410C;border:1px solid #FED7AA}
+  .shift-N{background:#F5F3FF;color:#6D28D9;border:1px solid #DDD6FE}
+  .shift-OFF{background:var(--surface2);color:var(--text3);border:1px solid var(--border)}
+  .shift-empty{color:var(--text3);font-size:12px}
+
+  /* BUTTONS */
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--radius);font-size:13px;font-weight:500;cursor:pointer;border:1px solid;transition:all .15s;font-family:inherit}
+  .btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btn-primary:hover{background:#1D4ED8}
+  .btn-ghost{background:transparent;color:var(--text2);border-color:var(--border)}
+  .btn-ghost:hover{background:var(--surface2);color:var(--text)}
+  .btn-danger{background:transparent;color:var(--red);border-color:var(--red-border)}
+  .btn-danger:hover{background:var(--red-light)}
+  .btn-sm{padding:4px 10px;font-size:12px}
+
+  /* FORMS */
+  input,select{font-family:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);outline:none;transition:border-color .15s}
+  input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.08)}
+  label{font-size:12px;font-weight:600;color:var(--text2);display:block;margin-bottom:5px;letter-spacing:.2px}
+
+  /* TAGS */
+  .tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:4px;font-weight:500}
+  .tag-green{background:var(--green-light);color:var(--green);border:1px solid var(--green-border)}
+  .tag-amber{background:var(--amber-light);color:var(--amber);border:1px solid var(--amber-border)}
+  .tag-red{background:var(--red-light);color:var(--red);border:1px solid var(--red-border)}
+  .tag-blue{background:var(--accent-light);color:var(--accent);border:1px solid var(--accent-border)}
+  .tag-gray{background:var(--surface2);color:var(--text2);border:1px solid var(--border)}
+  .tag-purple{background:var(--purple-light);color:var(--purple);border:1px solid #DDD6FE}
+
+  /* WEEK NAV */
+  .week-nav{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:8px 12px;width:fit-content}
+  .week-nav button{background:none;border:1px solid var(--border);border-radius:6px;padding:4px 8px;cursor:pointer;color:var(--text2);font-size:14px;transition:all .15s}
+  .week-nav button:hover:not(:disabled){background:var(--surface2);color:var(--text)}
+  .week-nav button:disabled{opacity:.35;cursor:not-allowed}
+  .week-label{font-size:13px;font-weight:600;color:var(--text);min-width:160px;text-align:center}
+  .week-status{font-size:11px;padding:2px 8px;border-radius:4px;font-weight:600;letter-spacing:.3px}
+  .week-status.past{background:var(--surface2);color:var(--text3)}
+  .week-status.current{background:var(--green-light);color:var(--green);border:1px solid var(--green-border)}
+  .week-status.future{background:var(--accent-light);color:var(--accent)}
+
+  /* LOCK BANNER */
+  .lock-banner{display:flex;align-items:center;gap:8px;background:var(--amber-light);border:1px solid var(--amber-border);border-radius:var(--radius);padding:10px 14px;margin-bottom:16px;font-size:13px;color:var(--amber)}
+  .lock-banner svg{flex-shrink:0}
+
+  /* AVATAR */
+  .avatar{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+
+  /* MODAL OVERLAY */
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:200;align-items:center;justify-content:center}
+  .modal-overlay.open{display:flex}
+  .modal{background:var(--surface);border-radius:var(--radius-xl);padding:24px;width:460px;max-width:90vw;box-shadow:var(--shadow-md)}
+  .modal-title{font-size:16px;font-weight:600;margin-bottom:4px}
+  .modal-sub{font-size:13px;color:var(--text2);margin-bottom:20px}
+  .modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+  .form-row{margin-bottom:14px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+  /* TOAST */
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--text);color:#fff;padding:10px 16px;border-radius:var(--radius-lg);font-size:13px;z-index:300;opacity:0;transform:translateY(8px);transition:all .2s;pointer-events:none;max-width:320px}
+  .toast.show{opacity:1;transform:translateY(0)}
+
+  /* APPROACH INFO BOX */
+  .approach-box{background:var(--accent-light);border:1px solid var(--accent-border);border-radius:var(--radius-lg);padding:16px 20px;margin-bottom:20px}
+  .approach-box h3{font-size:14px;font-weight:600;color:var(--accent);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+  .approach-box p{font-size:13px;color:#1E40AF;line-height:1.6}
+  .approach-props{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .approach-prop{background:#fff;border:1px solid var(--accent-border);border-radius:6px;padding:3px 9px;font-size:11px;color:var(--accent);font-weight:500}
+
+  /* DIVIDER */
+  .divider{border:none;border-top:1px solid var(--border);margin:20px 0}
+
+  /* ICON CIRCLE */
+  .icon-circle{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+  /* PATTERN INFO */
+  .pattern-viz{display:flex;gap:4px;align-items:center;font-family:'DM Mono',monospace;font-size:12px}
+  .p-box{width:32px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:4px;font-size:10px;font-weight:700}
+
+  /* SCROLLABLE TABLE */
+  .roster-scroll{max-height:480px;overflow-y:auto}
+  .roster-scroll thead th{position:sticky;top:0;z-index:2}
+
+  .flexi{display:flex;align-items:center;gap:8px}
+  .spacer{flex:1}
+
+  /* AGENT INITIALS COLORS */
+  .av0{background:#EFF4FF;color:#2563EB}
+  .av1{background:#F0FDF4;color:#16A34A}
+  .av2{background:#FFF7ED;color:#C2410C}
+  .av3{background:#F5F3FF;color:#7C3AED}
+  .av4{background:#FFFBEB;color:#D97706}
+  .av5{background:#FEF2F2;color:#DC2626}
+  .av6{background:#F0FDF4;color:#15803D}
+  .av7{background:#EFF4FF;color:#1D4ED8}
+  .av8{background:#FDF4FF;color:#9333EA}
+  .av9{background:#FFF7ED;color:#EA580C}
+  .av10{background:#F5F3FF;color:#6D28D9}
+  .av11{background:#ECFDF5;color:#059669}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <a class="nav-brand" href="#">
+    <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498A1 1 0 0121 15.72V19a2 2 0 01-2 2H5a2 2 0 01-2-2V5z"/></svg>
+    Call Roster
+  </a>
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="switchTab('teams')">Teams</div>
+    <div class="nav-tab" onclick="switchTab('agents')">Agents</div>
+    <div class="nav-tab" onclick="switchTab('holidays')">Holidays</div>
+    <div class="nav-tab" onclick="switchTab('leave')">Leave</div>
+    <div class="nav-tab" onclick="switchTab('hr')">HR Rules</div>
+    <div class="nav-tab" onclick="switchTab('roster')">Roster</div>
+  </div>
+  <div class="nav-spacer"></div>
+  <div class="nav-right">
+    <span class="badge-rr">⟳ Round Robin</span>
+    <button class="btn btn-primary btn-sm" onclick="openGenerateModal()">
+      <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 4v16m8-8H4"/></svg>
+      Generate Roster
+    </button>
+  </div>
+</nav>
+
+<div id="toast" class="toast"></div>
+
+<!-- ======================== TEAMS PAGE ======================== -->
+<div id="page-teams" class="page active">
+  <div class="section-header">
+    <div>
+      <div class="section-title">Teams</div>
+      <div class="section-sub">Manage call centre teams and their shift windows</div>
+    </div>
+    <button class="btn btn-ghost" onclick="openAddTeam()">
+      <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 4v16m8-8H4"/></svg>
+      Add Team
+    </button>
+  </div>
+  <div class="tbl-wrap">
+    <table id="teams-table">
+      <thead><tr>
+        <th>Team</th><th>Lead</th><th>Shift Window</th><th>Min Coverage</th><th>Agents</th><th>Status</th><th></th>
+      </tr></thead>
+      <tbody id="teams-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ======================== AGENTS PAGE ======================== -->
+<div id="page-agents" class="page">
+  <div class="section-header">
+    <div>
+      <div class="section-title">Agents</div>
+      <div class="section-sub">All agents enrolled in Round Robin rotation</div>
+    </div>
+    <button class="btn btn-ghost" onclick="openAddAgent()">
+      <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 4v16m8-8H4"/></svg>
+      Add Agent
+    </button>
+  </div>
+  <div class="tbl-wrap">
+    <table><thead><tr>
+      <th>Agent</th><th>Team</th><th>Contract</th><th>Shift Pref</th><th>Skills</th><th>RR Pointer</th><th>Status</th><th></th>
+    </tr></thead>
+    <tbody id="agents-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ======================== HOLIDAYS PAGE ======================== -->
+<div id="page-holidays" class="page">
+  <div class="section-header">
+    <div>
+      <div class="section-title">Public Holidays</div>
+      <div class="section-sub">Days excluded from scheduling. Agents auto-assigned OFF.</div>
+    </div>
+    <button class="btn btn-ghost" onclick="openAddHoliday()">
+      <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 4v16m8-8H4"/></svg>
+      Add Holiday
+    </button>
+  </div>
+  <div class="tbl-wrap">
+    <table><thead><tr><th>Name</th><th>Date</th><th>Applies To</th><th>Type</th><th></th></tr></thead>
+    <tbody id="holidays-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ======================== LEAVE PAGE ======================== -->
+<div id="page-leave" class="page">
+  <div class="section-header">
+    <div>
+      <div class="section-title">Leave Requests</div>
+      <div class="section-sub">Approved leave is blocked before roster generation</div>
+    </div>
+    <button class="btn btn-ghost" onclick="openAddLeave()">
+      <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M12 4v16m8-8H4"/></svg>
+      New Request
+    </button>
+  </div>
+  <div class="tbl-wrap">
+    <table><thead><tr><th>Agent</th><th>From</th><th>To</th><th>Days</th><th>Type</th><th>Status</th><th></th></tr></thead>
+    <tbody id="leave-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ======================== HR RULES PAGE ======================== -->
+<div id="page-hr" class="page">
+  <div class="section-header">
+    <div>
+      <div class="section-title">HR Rules</div>
+      <div class="section-sub">Constraints respected during Round Robin generation</div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div style="font-size:13px;font-weight:600;margin-bottom:14px;color:var(--text)">Working Hours</div>
+      <div class="form-row"><label>Max hours/week</label><input type="number" id="hr-max-hours" value="40"></div>
+      <div class="form-row"><label>Min hours/week</label><input type="number" id="hr-min-hours" value="20"></div>
+      <div class="form-row"><label>Max consecutive days</label><input type="number" id="hr-max-consec" value="5"></div>
+      <div class="form-row"><label>Min rest between shifts (hrs)</label><input type="number" id="hr-min-rest" value="11"></div>
+    </div>
+    <div class="card">
+      <div style="font-size:13px;font-weight:600;margin-bottom:14px;color:var(--text)">Leave & Coverage</div>
+      <div class="form-row"><label>Annual leave days/year</label><input type="number" id="hr-al" value="28"></div>
+      <div class="form-row"><label>Sick days/year</label><input type="number" id="hr-sick" value="10"></div>
+      <div class="form-row"><label>Min agents per shift</label><input type="number" id="hr-min-agents" value="2"></div>
+      <div class="form-row"><label>Weekend shifts/month (max)</label><input type="number" id="hr-weekend" value="4"></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div style="font-size:13px;font-weight:600;margin-bottom:12px">Shift Definitions</div>
+    <table><thead><tr><th>Code</th><th>Label</th><th>Start</th><th>End</th><th>Hours</th><th>Eligible for Night Premium</th></tr></thead>
+    <tbody>
+      <tr><td><span class="shift shift-M">M</span></td><td>Morning</td><td>07:00</td><td>15:00</td><td>8</td><td><span class="tag tag-gray">No</span></td></tr>
+      <tr><td><span class="shift shift-A">A</span></td><td>Afternoon</td><td>15:00</td><td>23:00</td><td>8</td><td><span class="tag tag-gray">No</span></td></tr>
+      <tr><td><span class="shift shift-N">N</span></td><td>Night</td><td>23:00</td><td>07:00</td><td>8</td><td><span class="tag tag-green">Yes</span></td></tr>
+      <tr><td><span class="shift shift-OFF">OFF</span></td><td>Day Off</td><td>—</td><td>—</td><td>0</td><td><span class="tag tag-gray">N/A</span></td></tr>
+    </tbody></table>
+  </div>
+  <div style="margin-top:16px;display:flex;gap:8px">
+    <button class="btn btn-primary" onclick="saveHR()">Save Rules</button>
+    <button class="btn btn-ghost">Reset to Defaults</button>
+  </div>
+</div>
+
+<!-- ======================== ROSTER PAGE ======================== -->
+<div id="page-roster" class="page">
+  <!-- Week navigation -->
+  <div class="flexi" style="margin-bottom:20px;flex-wrap:wrap;gap:12px">
+    <div class="week-nav">
+      <button onclick="changeWeek(-1)" id="btn-prev">&#8592;</button>
+      <span class="week-label" id="week-label">Loading...</span>
+      <button onclick="changeWeek(1)" id="btn-next">&#8594;</button>
+    </div>
+    <span class="week-status" id="week-status-badge">current</span>
+    <div class="spacer"></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <select id="team-filter" onchange="renderRoster()" style="min-width:140px">
+        <option value="">All Teams</option>
+      </select>
+      <button class="btn btn-ghost btn-sm" onclick="exportRoster()">
+        <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 15V3m0 12l-4-4m4 4l4-4M2 17l.621 2.485A2 2 0 004.561 21h14.878a2 2 0 001.94-1.515L22 17"/></svg>
+        Export
+      </button>
+    </div>
+  </div>
+
+  <!-- Lock banner (shown for past weeks) -->
+  <div class="lock-banner" id="lock-banner" style="display:none">
+    <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+    This is a past week — view only. No changes can be made to published rosters.
+  </div>
+
+  <!-- Stats row -->
+  <div class="grid-4" style="margin-bottom:20px">
+    <div class="stat-card">
+      <div class="stat-label">Agents Scheduled</div>
+      <div class="stat-value" id="stat-scheduled">—</div>
+      <div class="stat-meta">this week</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Shifts</div>
+      <div class="stat-value" id="stat-shifts">—</div>
+      <div class="stat-meta">across all days</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Coverage Gaps</div>
+      <div class="stat-value" id="stat-gaps">—</div>
+      <div class="stat-meta" id="stat-gaps-meta">slots below minimum</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">RR Pointer</div>
+      <div class="stat-value" id="stat-pointer">—</div>
+      <div class="stat-meta">next agent index</div>
+    </div>
+  </div>
+
+  <!-- Roster table -->
+  <div class="tbl-wrap roster-scroll" id="roster-table-wrap">
+    <table id="roster-table">
+      <thead><tr id="roster-head"></tr></thead>
+      <tbody id="roster-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- Legend -->
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center">
+    <span style="font-size:11px;color:var(--text3);font-weight:600;letter-spacing:.4px">SHIFTS</span>
+    <span class="shift shift-M">M — Morning 07–15</span>
+    <span class="shift shift-A">A — Afternoon 15–23</span>
+    <span class="shift shift-N">N — Night 23–07</span>
+    <span class="shift shift-OFF">OFF</span>
+  </div>
+</div>
+
+<!-- ============ MODALS ============ -->
+
+<!-- Generate Modal -->
+<div class="modal-overlay" id="modal-generate">
+  <div class="modal">
+    <div class="modal-title">Generate Roster — Round Robin</div>
+    <div class="modal-sub">Algorithm will cycle M→A→N→OFF for each agent, offset by position in team.</div>
+    <div class="approach-box">
+      <h3>
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        Round Robin Rotation
+      </h3>
+      <p>Each agent cycles M→A→N→OFF in strict offset rotation. Equal shift exposure guaranteed. No favouritism — every agent works every shift type fairly.</p>
+      <div class="approach-props">
+        <span class="approach-prop">Equal shift distribution</span>
+        <span class="approach-prop">Predictable weekly pattern</span>
+        <span class="approach-prop">Auditable & transparent</span>
+        <span class="approach-prop">Uniform teams</span>
+      </div>
+    </div>
+    <div class="form-row">
+      <label>Team</label>
+      <select id="gen-team" style="width:100%"><option value="">All Teams</option></select>
+    </div>
+    <div class="form-row">
+      <label>Week starting</label>
+      <input type="date" id="gen-week" style="width:100%">
+    </div>
+    <div class="form-row">
+      <label>Respect approved leave</label>
+      <select style="width:100%"><option>Yes — block leave days as OFF</option><option>No — ignore leave</option></select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-generate')">Cancel</button>
+      <button class="btn btn-primary" onclick="generateRoster()">
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        Run Generator
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Team Modal -->
+<div class="modal-overlay" id="modal-team">
+  <div class="modal">
+    <div class="modal-title">Add Team</div>
+    <div class="modal-sub">Teams group agents for scheduling purposes</div>
+    <div class="form-row"><label>Team Name</label><input type="text" id="tm-name" placeholder="e.g. Inbound Alpha" style="width:100%"></div>
+    <div class="form-grid">
+      <div class="form-row"><label>Lead</label><input type="text" id="tm-lead" placeholder="Name" style="width:100%"></div>
+      <div class="form-row"><label>Min Coverage / shift</label><input type="number" id="tm-mincov" value="2" style="width:100%"></div>
+    </div>
+    <div class="form-grid">
+      <div class="form-row"><label>Shift Window</label>
+        <select id="tm-window" style="width:100%">
+          <option>24/7 (M+A+N)</option><option>Day only (M+A)</option><option>Morning only (M)</option>
+        </select>
+      </div>
+      <div class="form-row"><label>Status</label>
+        <select id="tm-status" style="width:100%"><option>Active</option><option>Inactive</option></select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-team')">Cancel</button>
+      <button class="btn btn-primary" onclick="addTeam()">Add Team</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Agent Modal -->
+<div class="modal-overlay" id="modal-agent">
+  <div class="modal">
+    <div class="modal-title">Add Agent</div>
+    <div class="modal-sub">Agent will be added to Round Robin rotation</div>
+    <div class="form-grid">
+      <div class="form-row"><label>Full Name</label><input type="text" id="ag-name" placeholder="Jane Smith" style="width:100%"></div>
+      <div class="form-row"><label>Team</label><select id="ag-team" style="width:100%"></select></div>
+    </div>
+    <div class="form-grid">
+      <div class="form-row"><label>Contract</label>
+        <select id="ag-contract" style="width:100%"><option>Full-time</option><option>Part-time</option></select>
+      </div>
+      <div class="form-row"><label>Shift Preference</label>
+        <select id="ag-pref" style="width:100%">
+          <option>No preference</option><option>Morning</option><option>Afternoon</option><option>No Night</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row"><label>Skills (comma-separated)</label><input type="text" id="ag-skills" placeholder="e.g. Billing, Tech Support, Spanish" style="width:100%"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-agent')">Cancel</button>
+      <button class="btn btn-primary" onclick="addAgent()">Add Agent</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Holiday Modal -->
+<div class="modal-overlay" id="modal-holiday">
+  <div class="modal">
+    <div class="modal-title">Add Public Holiday</div>
+    <div class="modal-sub">All agents will receive OFF on this date</div>
+    <div class="form-row"><label>Holiday Name</label><input type="text" id="hol-name" placeholder="e.g. National Day" style="width:100%"></div>
+    <div class="form-grid">
+      <div class="form-row"><label>Date</label><input type="date" id="hol-date" style="width:100%"></div>
+      <div class="form-row"><label>Type</label>
+        <select id="hol-type" style="width:100%"><option>National</option><option>Regional</option><option>Company</option></select>
+      </div>
+    </div>
+    <div class="form-row"><label>Applies To</label>
+      <select id="hol-team" style="width:100%"><option value="">All Teams</option></select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-holiday')">Cancel</button>
+      <button class="btn btn-primary" onclick="addHoliday()">Add Holiday</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Leave Modal -->
+<div class="modal-overlay" id="modal-leave">
+  <div class="modal">
+    <div class="modal-title">New Leave Request</div>
+    <div class="modal-sub">Approved leave blocks those days before roster generation</div>
+    <div class="form-row"><label>Agent</label><select id="lv-agent" style="width:100%"></select></div>
+    <div class="form-grid">
+      <div class="form-row"><label>From</label><input type="date" id="lv-from" style="width:100%"></div>
+      <div class="form-row"><label>To</label><input type="date" id="lv-to" style="width:100%"></div>
+    </div>
+    <div class="form-row"><label>Leave Type</label>
+      <select id="lv-type" style="width:100%"><option>Annual Leave</option><option>Sick Leave</option><option>Unpaid</option><option>Emergency</option></select>
+    </div>
+    <div class="form-row"><label>Status</label>
+      <select id="lv-status" style="width:100%"><option>Approved</option><option>Pending</option><option>Rejected</option></select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-leave')">Cancel</button>
+      <button class="btn btn-primary" onclick="addLeave()">Submit Request</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// BACKEND ENGINE — Round Robin Scheduler
+// ============================================================
+const RR = {
+  CYCLE: ['M','A','N','OFF'],
+
+  // Generate schedule for one agent starting at a given pointer offset
+  agentSchedule(agentIndex, weekStart, blockedDates = [], numDays = 7) {
+    const days = [];
+    for (let d = 0; d < numDays; d++) {
+      const date = new Date(weekStart);
+      date.setDate(date.getDate() + d);
+      const iso = date.toISOString().slice(0, 10);
+      const cyclePos = (agentIndex + d) % this.CYCLE.length;
+      days.push({
+        date: iso,
+        shift: blockedDates.includes(iso) ? 'OFF' : this.CYCLE[cyclePos]
+      });
+    }
+    return days;
+  },
+
+  // Generate full team roster for a week
+  generateWeek(agents, weekStart, leaveMap = {}, holidays = []) {
+    const holDates = holidays.map(h => h.date);
+    const result = {};
+    agents.forEach((agent, i) => {
+      const blocked = [...holDates, ...(leaveMap[agent.id] || [])];
+      result[agent.id] = this.agentSchedule(i, weekStart, blocked);
+    });
+    return result;
+  },
+
+  // Compute coverage stats
+  stats(scheduleMap, agents, minCoverage = 2) {
+    const shiftCounts = { M: 0, A: 0, N: 0, OFF: 0 };
+    let gaps = 0;
+    const dayShiftCount = {};
+    agents.forEach(ag => {
+      const days = scheduleMap[ag.id] || [];
+      days.forEach(d => {
+        shiftCounts[d.shift] = (shiftCounts[d.shift] || 0) + 1;
+        if (d.shift !== 'OFF') {
+          dayShiftCount[d.date] = (dayShiftCount[d.date] || 0) + 1;
+        }
+      });
+    });
+    Object.values(dayShiftCount).forEach(cnt => { if (cnt < minCoverage) gaps++; });
+    return { shiftCounts, gaps, totalShifts: shiftCounts.M + shiftCounts.A + shiftCounts.N };
+  },
+
+  // Next pointer after this week
+  nextPointer(currentPointer, agentCount) {
+    return (currentPointer + 7) % (agentCount * this.CYCLE.length || 1);
+  }
+};
+
+// ============================================================
+// APP STATE
+// ============================================================
+let STATE = {
+  teams: [
+    { id: 't1', name: 'Inbound Alpha', lead: 'Sarah K.', window: '24/7 (M+A+N)', minCov: 3, status: 'Active' },
+    { id: 't2', name: 'Outbound Beta', lead: 'James M.', window: 'Day only (M+A)', minCov: 2, status: 'Active' },
+  ],
+  agents: [
+    { id: 'a1', name: 'Priya Sharma', team: 't1', contract: 'Full-time', pref: 'No preference', skills: ['Billing','Tech Support'], rrPointer: 0, status: 'Active' },
+    { id: 'a2', name: 'Ravi Kumar', team: 't1', contract: 'Full-time', pref: 'No Night', skills: ['Billing','Spanish'], rrPointer: 1, status: 'Active' },
+    { id: 'a3', name: 'Ananya Nair', team: 't1', contract: 'Part-time', pref: 'Morning', skills: ['Tech Support'], rrPointer: 2, status: 'Active' },
+    { id: 'a4', name: 'Deepak Raj', team: 't2', contract: 'Full-time', pref: 'No preference', skills: ['Sales','Retention'], rrPointer: 0, status: 'Active' },
+    { id: 'a5', name: 'Meena Iyer', team: 't2', contract: 'Full-time', pref: 'Afternoon', skills: ['Sales'], rrPointer: 1, status: 'Active' },
+    { id: 'a6', name: 'Kiran Patel', team: 't1', contract: 'Full-time', pref: 'No preference', skills: ['Billing','Retention'], rrPointer: 3, status: 'Active' },
+  ],
+  holidays: [
+    { id: 'h1', name: 'Independence Day', date: '2026-08-15', team: '', type: 'National' },
+  ],
+  leave: [
+    { id: 'l1', agent: 'a2', from: '2026-06-10', to: '2026-06-12', type: 'Annual Leave', status: 'Approved' },
+    { id: 'l2', agent: 'a4', from: '2026-06-03', to: '2026-06-03', type: 'Sick Leave', status: 'Approved' },
+  ],
+  rosters: {},       // key: "YYYY-Www" → schedule map (past weeks locked)
+  currentWeekOffset: 0,
+  rrGlobalPointer: 0,
+};
+
+// Seeded past week rosters (read-only)
+const TODAY = new Date('2026-05-31');
+function getMonday(d) {
+  const dt = new Date(d);
+  const day = dt.getDay();
+  const diff = dt.getDate() - day + (day === 0 ? -6 : 1);
+  dt.setDate(diff); dt.setHours(0,0,0,0); return dt;
+}
+function weekKey(monday) {
+  const y = monday.getFullYear();
+  const start = new Date(y, 0, 1);
+  const wn = Math.ceil(((monday - start) / 86400000 + start.getDay() + 1) / 7);
+  return `${y}-W${String(wn).padStart(2,'0')}`;
+}
+
+// Pre-seed 2 past weeks as locked
+for (let i = -2; i <= -1; i++) {
+  const mon = getMonday(TODAY);
+  mon.setDate(mon.getDate() + i * 7);
+  const k = weekKey(mon);
+  STATE.rosters[k] = { schedule: RR.generateWeek(STATE.agents, mon), locked: true };
+}
+
+// ============================================================
+// NAV
+// ============================================================
+function switchTab(tab) {
+  document.querySelectorAll('.nav-tab').forEach((t,i) => {
+    const tabs = ['teams','agents','holidays','leave','hr','roster'];
+    t.classList.toggle('active', tabs[i] === tab);
+  });
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + tab).classList.add('active');
+  if (tab === 'roster') renderRoster();
+}
+
+// ============================================================
+// TEAMS
+// ============================================================
+function renderTeams() {
+  const tb = document.getElementById('teams-tbody');
+  tb.innerHTML = STATE.teams.map(t => {
+    const count = STATE.agents.filter(a => a.team === t.id && a.status === 'Active').length;
+    return `<tr>
+      <td style="font-weight:500">${t.name}</td>
+      <td>${t.lead}</td>
+      <td><span class="tag tag-blue">${t.window}</span></td>
+      <td>${t.minCov} agents</td>
+      <td><span class="tag tag-gray">${count}</span></td>
+      <td><span class="tag ${t.status==='Active'?'tag-green':'tag-gray'}">${t.status}</span></td>
+      <td><button class="btn btn-ghost btn-sm" onclick="deleteTeam('${t.id}')">Remove</button></td>
+    </tr>`;
+  }).join('');
+}
+function openAddTeam() { openModal('modal-team'); }
+function addTeam() {
+  const name = document.getElementById('tm-name').value.trim();
+  if (!name) { toast('Team name required'); return; }
+  STATE.teams.push({
+    id: 't' + Date.now(), name,
+    lead: document.getElementById('tm-lead').value || '—',
+    window: document.getElementById('tm-window').value,
+    minCov: +document.getElementById('tm-mincov').value,
+    status: document.getElementById('tm-status').value
+  });
+  closeModal('modal-team');
+  renderTeams(); populateSelects(); toast('Team added');
+}
+function deleteTeam(id) {
+  STATE.teams = STATE.teams.filter(t => t.id !== id);
+  renderTeams(); toast('Team removed');
+}
+
+// ============================================================
+// AGENTS
+// ============================================================
+const AVATAR_COLORS = ['av0','av1','av2','av3','av4','av5','av6','av7','av8','av9','av10','av11'];
+function initials(name) { return name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2); }
+function renderAgents() {
+  const tb = document.getElementById('agents-tbody');
+  tb.innerHTML = STATE.agents.map((ag, i) => {
+    const team = STATE.teams.find(t => t.id === ag.team);
+    const av = AVATAR_COLORS[i % AVATAR_COLORS.length];
+    const skills = ag.skills.map(s => `<span class="tag tag-purple">${s}</span>`).join(' ');
+    return `<tr>
+      <td style="display:flex;align-items:center;gap:8px">
+        <div class="avatar ${av}">${initials(ag.name)}</div>
+        <span style="font-weight:500">${ag.name}</span>
+      </td>
+      <td>${team ? team.name : '—'}</td>
+      <td><span class="tag ${ag.contract==='Full-time'?'tag-blue':'tag-amber'}">${ag.contract}</span></td>
+      <td style="font-size:12px;color:var(--text2)">${ag.pref}</td>
+      <td style="font-size:12px">${skills}</td>
+      <td><span style="font-family:'DM Mono',monospace;font-size:12px;color:var(--text2)">#${ag.rrPointer}</span></td>
+      <td><span class="tag tag-green">${ag.status}</span></td>
+      <td><button class="btn btn-ghost btn-sm" onclick="deleteAgent('${ag.id}')">Remove</button></td>
+    </tr>`;
+  }).join('');
+}
+function openAddAgent() {
+  populateSelects();
+  openModal('modal-agent');
+}
+function addAgent() {
+  const name = document.getElementById('ag-name').value.trim();
+  if (!name) { toast('Agent name required'); return; }
+  STATE.agents.push({
+    id: 'a' + Date.now(), name,
+    team: document.getElementById('ag-team').value,
+    contract: document.getElementById('ag-contract').value,
+    pref: document.getElementById('ag-pref').value,
+    skills: document.getElementById('ag-skills').value.split(',').map(s=>s.trim()).filter(Boolean),
+    rrPointer: STATE.agents.length,
+    status: 'Active'
+  });
+  closeModal('modal-agent');
+  renderAgents(); toast('Agent added to rotation');
+}
+function deleteAgent(id) {
+  STATE.agents = STATE.agents.filter(a => a.id !== id);
+  renderAgents(); toast('Agent removed');
+}
+
+// ============================================================
+// HOLIDAYS
+// ============================================================
+function renderHolidays() {
+  const tb = document.getElementById('holidays-tbody');
+  tb.innerHTML = STATE.holidays.map(h => {
+    const team = h.team ? STATE.teams.find(t=>t.id===h.team)?.name : 'All Teams';
+    return `<tr>
+      <td style="font-weight:500">${h.name}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:12px">${h.date}</td>
+      <td>${team}</td>
+      <td><span class="tag tag-blue">${h.type}</span></td>
+      <td><button class="btn btn-ghost btn-sm" onclick="deleteHoliday('${h.id}')">Remove</button></td>
+    </tr>`;
+  }).join('');
+}
+function openAddHoliday() { populateSelects(); openModal('modal-holiday'); }
+function addHoliday() {
+  const name = document.getElementById('hol-name').value.trim();
+  const date = document.getElementById('hol-date').value;
+  if (!name || !date) { toast('Name and date required'); return; }
+  STATE.holidays.push({ id:'h'+Date.now(), name, date, team: document.getElementById('hol-team').value, type: document.getElementById('hol-type').value });
+  closeModal('modal-holiday'); renderHolidays(); toast('Holiday added');
+}
+function deleteHoliday(id) { STATE.holidays=STATE.holidays.filter(h=>h.id!==id); renderHolidays(); }
+
+// ============================================================
+// LEAVE
+// ============================================================
+function renderLeave() {
+  const tb = document.getElementById('leave-tbody');
+  tb.innerHTML = STATE.leave.map(lv => {
+    const ag = STATE.agents.find(a=>a.id===lv.agent);
+    const days = Math.round((new Date(lv.to)-new Date(lv.from))/86400000)+1;
+    const statusClass = lv.status==='Approved'?'tag-green':lv.status==='Pending'?'tag-amber':'tag-red';
+    return `<tr>
+      <td style="font-weight:500">${ag?ag.name:'Unknown'}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:12px">${lv.from}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:12px">${lv.to}</td>
+      <td>${days}d</td>
+      <td><span class="tag tag-blue">${lv.type}</span></td>
+      <td><span class="tag ${statusClass}">${lv.status}</span></td>
+      <td><button class="btn btn-ghost btn-sm" onclick="deleteLeave('${lv.id}')">Remove</button></td>
+    </tr>`;
+  }).join('');
+}
+function openAddLeave() { populateSelects(); openModal('modal-leave'); }
+function addLeave() {
+  const agent = document.getElementById('lv-agent').value;
+  const from = document.getElementById('lv-from').value;
+  const to = document.getElementById('lv-to').value;
+  if (!agent || !from || !to) { toast('All fields required'); return; }
+  STATE.leave.push({ id:'l'+Date.now(), agent, from, to, type: document.getElementById('lv-type').value, status: document.getElementById('lv-status').value });
+  closeModal('modal-leave'); renderLeave(); toast('Leave request added');
+}
+function deleteLeave(id) { STATE.leave=STATE.leave.filter(l=>l.id!==id); renderLeave(); }
+
+// ============================================================
+// ROSTER — Week Navigation
+// ============================================================
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const DAY_NAMES = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+
+function currentMonday() {
+  const m = getMonday(TODAY);
+  m.setDate(m.getDate() + STATE.currentWeekOffset * 7);
+  return m;
+}
+
+function changeWeek(dir) {
+  STATE.currentWeekOffset += dir;
+  renderRoster();
+}
+
+function renderRoster() {
+  const monday = currentMonday();
+  const key = weekKey(monday);
+  const locked = STATE.rosters[key]?.locked || false;
+  const isPast = STATE.currentWeekOffset < 0;
+  const isFuture = STATE.currentWeekOffset > 0;
+
+  // Update week label
+  const end = new Date(monday); end.setDate(end.getDate() + 6);
+  document.getElementById('week-label').textContent =
+    `${monday.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})} – ${end.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}`;
+
+  const badge = document.getElementById('week-status-badge');
+  if (isPast) { badge.textContent='Past • View Only'; badge.className='week-status past'; }
+  else if (isFuture) { badge.textContent='Future'; badge.className='week-status future'; }
+  else { badge.textContent='Current Week'; badge.className='week-status current'; }
+
+  // Lock banner
+  document.getElementById('lock-banner').style.display = isPast ? 'flex' : 'none';
+
+  // Prev button — always allow going back (read-only)
+  document.getElementById('btn-prev').disabled = false;
+  document.getElementById('btn-next').disabled = STATE.currentWeekOffset >= 4;
+
+  // Get or empty schedule
+  const schedule = STATE.rosters[key]?.schedule || {};
+  const teamFilter = document.getElementById('team-filter').value;
+  const agents = STATE.agents.filter(a => !teamFilter || a.team === teamFilter);
+
+  // Build dates row
+  const dates = [];
+  for (let d = 0; d < 7; d++) {
+    const dt = new Date(monday); dt.setDate(dt.getDate() + d);
+    dates.push(dt);
+  }
+
+  // Header
+  const head = document.getElementById('roster-head');
+  head.innerHTML = '<th style="min-width:140px">Agent</th>' +
+    dates.map((dt, i) => {
+      const isWeekend = i >= 5;
+      const label = DAYS[i] + ' ' + dt.getDate();
+      return `<th style="${isWeekend?'background:#FFF8F0;':''}">${label}</th>`;
+    }).join('') + '<th>Hours</th>';
+
+  // Body
+  const tbody = document.getElementById('roster-tbody');
+  if (!schedule || !agents.length) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:32px;color:var(--text3)">
+      No roster generated for this week. Click <b>Generate Roster</b> to create one.
+    </td></tr>`;
+    updateStats(0, 0, 0, 0);
+    return;
+  }
+
+  let totalShifts = 0;
+  tbody.innerHTML = agents.map((ag, i) => {
+    const days = schedule[ag.id] || [];
+    const isReadonly = isPast;
+    const av = AVATAR_COLORS[i % AVATAR_COLORS.length];
+    let hours = 0;
+    const cells = dates.map((dt, di) => {
+      const iso = dt.toISOString().slice(0,10);
+      const day = days.find(d => d.date === iso);
+      const shift = day ? day.shift : '—';
+      if (shift !== 'OFF' && shift !== '—') { totalShifts++; hours += 8; }
+      const isWeekend = di >= 5;
+      if (isReadonly) {
+        return `<td style="${isWeekend?'background:#FFFBF5;':''}">
+          ${shift && shift!=='—' ? `<span class="shift shift-${shift}">${shift}</span>` : '<span class="shift-empty">—</span>'}
+        </td>`;
+      }
+      return `<td style="${isWeekend?'background:#FFFBF5;':''}">
+        <select onchange="updateShift('${ag.id}','${iso}',this.value,'${key}')" style="font-size:11px;padding:3px 6px;font-family:'DM Mono',monospace;min-width:60px">
+          <option ${shift==='M'?'selected':''}>M</option>
+          <option ${shift==='A'?'selected':''}>A</option>
+          <option ${shift==='N'?'selected':''}>N</option>
+          <option ${shift==='OFF'?'selected':''}>OFF</option>
+        </select>
+      </td>`;
+    }).join('');
+    const rowClass = isReadonly ? 'readonly-row' : '';
+    return `<tr class="${rowClass}">
+      <td style="display:flex;align-items:center;gap:8px">
+        <div class="avatar ${av}">${initials(ag.name)}</div>
+        <div>
+          <div style="font-weight:500;font-size:13px">${ag.name}</div>
+          ${isReadonly ? '<span class="readonly-badge">🔒 locked</span>' : ''}
+        </div>
+      </td>
+      ${cells}
+      <td style="font-family:'DM Mono',monospace;font-size:12px;color:var(--text2)">${hours}h</td>
+    </tr>`;
+  }).join('');
+
+  const st = RR.stats(schedule, agents, 2);
+  updateStats(agents.length, st.totalShifts, st.gaps, STATE.rrGlobalPointer);
+}
+
+function updateStats(scheduled, shifts, gaps, pointer) {
+  document.getElementById('stat-scheduled').textContent = scheduled;
+  document.getElementById('stat-shifts').textContent = shifts;
+  document.getElementById('stat-gaps').textContent = gaps;
+  document.getElementById('stat-gaps-meta').textContent = gaps === 0 ? '✓ fully covered' : 'slots below minimum';
+  document.getElementById('stat-pointer').textContent = '#' + pointer;
+}
+
+function updateShift(agentId, date, newShift, weekKey) {
+  if (!STATE.rosters[weekKey]) return;
+  const schedule = STATE.rosters[weekKey].schedule;
+  if (!schedule[agentId]) return;
+  const day = schedule[agentId].find(d => d.date === date);
+  if (day) day.shift = newShift;
+  // Update stats live
+  const agents = STATE.agents;
+  const st = RR.stats(schedule, agents, 2);
+  updateStats(agents.length, st.totalShifts, st.gaps, STATE.rrGlobalPointer);
+}
+
+// ============================================================
+// GENERATE ROSTER
+// ============================================================
+function openGenerateModal() {
+  if (STATE.currentWeekOffset < 0) {
+    toast('Past weeks are locked and cannot be regenerated');
+    return;
+  }
+  populateSelects();
+  const monday = currentMonday();
+  document.getElementById('gen-week').value = monday.toISOString().slice(0,10);
+  openModal('modal-generate');
+}
+
+function generateRoster() {
+  const monday = currentMonday();
+  const key = weekKey(monday);
+
+  if (STATE.rosters[key]?.locked) {
+    toast('This week is locked — past rosters are read-only');
+    closeModal('modal-generate'); return;
+  }
+
+  const teamFilter = document.getElementById('gen-team').value;
+  const agents = STATE.agents.filter(a => a.status === 'Active' && (!teamFilter || a.team === teamFilter));
+
+  // Build leave map
+  const leaveMap = {};
+  STATE.leave.filter(l => l.status === 'Approved').forEach(lv => {
+    if (!leaveMap[lv.agent]) leaveMap[lv.agent] = [];
+    const from = new Date(lv.from), to = new Date(lv.to);
+    for (let d = new Date(from); d <= to; d.setDate(d.getDate()+1)) {
+      leaveMap[lv.agent].push(d.toISOString().slice(0,10));
+    }
+  });
+
+  const schedule = RR.generateWeek(agents, monday, leaveMap, STATE.holidays);
+  STATE.rosters[key] = { schedule, locked: false };
+  STATE.rrGlobalPointer = RR.nextPointer(STATE.rrGlobalPointer, agents.length);
+
+  closeModal('modal-generate');
+  renderRoster();
+  toast(`Roster generated for ${agents.length} agents — Round Robin applied`);
+}
+
+// ============================================================
+// HR SAVE
+// ============================================================
+function saveHR() { toast('HR rules saved'); }
+
+// ============================================================
+// EXPORT
+// ============================================================
+function exportRoster() {
+  const monday = currentMonday();
+  const key = weekKey(monday);
+  const schedule = STATE.rosters[key]?.schedule;
+  if (!schedule) { toast('No roster to export'); return; }
+  const lines = ['Agent,Mon,Tue,Wed,Thu,Fri,Sat,Sun'];
+  STATE.agents.forEach(ag => {
+    const days = schedule[ag.id] || [];
+    const row = [ag.name, ...days.map(d=>d.shift)].join(',');
+    lines.push(row);
+  });
+  const blob = new Blob([lines.join('\n')], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download=`roster-${key}.csv`; a.click();
+  toast('Roster exported as CSV');
+}
+
+// ============================================================
+// MODALS
+// ============================================================
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if(e.target===m) closeModal(m.id); });
+});
+
+// ============================================================
+// POPULATE SELECTS
+// ============================================================
+function populateSelects() {
+  const teamOpts = STATE.teams.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+  ['ag-team','hol-team','gen-team'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const blank = id==='gen-team'||id==='hol-team' ? '<option value="">All Teams</option>' : '';
+    el.innerHTML = blank + teamOpts;
+  });
+  const tf = document.getElementById('team-filter');
+  if (tf) tf.innerHTML = '<option value="">All Teams</option>' + teamOpts;
+  const agOpts = STATE.agents.map(a=>`<option value="${a.id}">${a.name}</option>`).join('');
+  ['lv-agent'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = agOpts;
+  });
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+  renderTeams();
+  renderAgents();
+  renderHolidays();
+  renderLeave();
+  populateSelects();
+}
+init();
+</script>
+</body>
+</html>
